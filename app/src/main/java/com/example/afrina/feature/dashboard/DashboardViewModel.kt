@@ -43,6 +43,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.afrina.core.api.ExternalApiBridgeManager
+import com.example.afrina.core.api.ExternalApiBridgeState
+import com.example.afrina.core.api.ExternalApiRequest
+import com.example.afrina.core.api.ExternalClientOwnership
+import com.example.afrina.core.assistant.StewardAutomationCommand
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 data class DashboardUiState(
     val projects: List<AfrinaProject> = emptyList(),
@@ -67,6 +75,7 @@ data class DashboardUiState(
     val lastVoiceErrorFa: String? = null,
     val lastAuthFeedbackFa: String? = null,
     val engineeringCandidates: List<EngineeringCandidateEntity> = emptyList(),
+    val externalApiState: ExternalApiBridgeState = ExternalApiBridgeState(),
 )
 
 class DashboardViewModel(
@@ -80,11 +89,16 @@ class DashboardViewModel(
     private val androidSpeechToTextEngine: AndroidSpeechToTextEngine? = null,
     private val androidTextToSpeechOutputPort: AndroidTextToSpeechOutputPort? = null,
     private val strategicGovernanceRepository: StrategicGovernanceRepository? = null,
+    private val externalApiBridgeManager: ExternalApiBridgeManager? = null,
 ) : ViewModel() {
 
     private val micPermissionGrantedFlow = MutableStateFlow(false)
     private val voiceErrorFlow = MutableStateFlow<String?>(null)
     private val authFeedbackFlow = MutableStateFlow<String?>(null)
+
+    val automationCommands: SharedFlow<StewardAutomationCommand> =
+        founderExecutiveAssistant?.observeAutomationCommands()
+            ?: MutableSharedFlow()
 
     private val coreStreams = combine(
         projectRepository.observeProjects(),
@@ -114,6 +128,8 @@ class DashboardViewModel(
     private val partialFlow = androidSpeechToTextEngine?.livePartialFlow ?: MutableStateFlow(null)
     private val ttsPlayingFlow = androidTextToSpeechOutputPort?.isPlaying ?: MutableStateFlow(false)
     private val candidatesFlow = strategicGovernanceRepository?.observeCandidates() ?: flowOf(emptyList())
+    private val externalApiFlow = externalApiBridgeManager?.observeState()
+        ?: MutableStateFlow(ExternalApiBridgeState())
 
     private val executiveStreams = combine(
         assistantFlow,
@@ -130,8 +146,9 @@ class DashboardViewModel(
         voiceErrorFlow,
         authFeedbackFlow,
         candidatesFlow,
-    ) { micGranted, voiceErr, authFeedback, candidates ->
-        Quad(micGranted, voiceErr, authFeedback, candidates)
+        externalApiFlow,
+    ) { micGranted, voiceErr, authFeedback, candidates, externalApi ->
+        Quint(micGranted, voiceErr, authFeedback, candidates, externalApi)
     }
 
     val uiState: StateFlow<DashboardUiState> = combine(
@@ -168,12 +185,14 @@ class DashboardViewModel(
             lastVoiceErrorFa = ctrl.second,
             lastAuthFeedbackFa = ctrl.third,
             engineeringCandidates = ctrl.fourth,
+            externalApiState = ctrl.fifth,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DashboardUiState(),
     )
+
 
     fun onMicrophonePermissionChanged(granted: Boolean) {
         micPermissionGrantedFlow.value = granted
@@ -414,6 +433,57 @@ class DashboardViewModel(
             notificationRepository.markAllRead()
         }
     }
+
+    fun clearAiError() {
+        founderExecutiveAssistant?.clearAiError()
+    }
+
+    fun triggerAutomationCommand(command: StewardAutomationCommand) {
+        founderExecutiveAssistant?.emitAutomationCommand(command)
+    }
+
+    fun registerExternalApiApp(
+        clientId: String,
+        displayName: String,
+        ownership: ExternalClientOwnership,
+        scopes: List<String>,
+    ) {
+        viewModelScope.launch {
+            externalApiBridgeManager?.registerExternalAppClient(
+                clientId = clientId,
+                displayName = displayName,
+                ownership = ownership,
+                scopes = scopes,
+            )
+        }
+    }
+
+    fun revokeExternalApiApp(clientId: String) {
+        viewModelScope.launch {
+            externalApiBridgeManager?.revokeExternalClient(clientId)
+        }
+    }
+
+    fun dismissIssuedApiKey() {
+        externalApiBridgeManager?.dismissIssuedKey()
+    }
+
+    fun testExternalApiDispatch(request: ExternalApiRequest) {
+        viewModelScope.launch {
+            externalApiBridgeManager?.dispatchExternalApiRequest(request)
+        }
+    }
+
+    fun registerExternalClient(
+        clientId: String,
+        displayName: String,
+        ownership: ExternalClientOwnership,
+        scopes: List<String>,
+    ) = registerExternalApiApp(clientId, displayName, ownership, scopes)
+
+    fun revokeExternalClient(clientId: String) = revokeExternalApiApp(clientId)
+
+    fun testExternalDispatch(request: ExternalApiRequest) = testExternalApiDispatch(request)
 
     private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
     private data class Quint<A, B, C, D, E>(

@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.example.afrina.core.designsystem.AfrinaPalette
 import com.example.afrina.core.designsystem.AfrinaSurfaceCard
 import com.example.afrina.core.designsystem.KpiMetricTile
@@ -61,6 +62,14 @@ import com.example.afrina.core.model.ImplementationOrigin
 import com.example.afrina.core.model.PipelineStatus
 import com.example.afrina.core.model.ProjectHealthStatus
 import com.example.afrina.core.model.TaskStatus
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material3.Button
+import com.example.afrina.core.api.ExternalApiRequest
+import com.example.afrina.core.api.ExternalClientOwnership
+import com.example.afrina.core.designsystem.WorkflowGuideSheet
+import com.example.afrina.core.designsystem.WorkflowGuideTopic
 
 @Composable
 fun DashboardScreen(
@@ -85,10 +94,20 @@ fun DashboardScreen(
     onRollbackCandidate: (String) -> Unit = {},
     onCancelMission: (String) -> Unit = {},
     onRefreshDiagnostics: () -> Unit = {},
+    onNavigateVideoStudio: () -> Unit = {},
+    onNavigateImageStudio: () -> Unit = {},
+    onRegisterExternalApp: (String, String, ExternalClientOwnership, List<String>) -> Unit = { _, _, _, _ -> },
+    onRevokeExternalApp: (String) -> Unit = {},
+    onDismissIssuedApiKey: () -> Unit = {},
+    onTestExternalDispatch: (ExternalApiRequest) -> Unit = {},
 ) {
     val strings = LocalAfrinaStrings.current
     val isFa = LocalAppLanguage.current == AppLanguage.PERSIAN
     var showTechnicalDetails by remember { mutableStateOf(false) }
+    var showCapabilitiesMenu by remember { mutableStateOf(false) }
+    var showExternalApiHub by remember { mutableStateOf(false) }
+    var showGuideSheet by remember { mutableStateOf(false) }
+    var guideTopic by remember { mutableStateOf(WorkflowGuideTopic.VIDEO_STUDIO) }
 
     LazyColumn(
         modifier = modifier
@@ -107,6 +126,7 @@ fun DashboardScreen(
                 onRevokeSession = onRevokeSession,
             )
         }
+
 
         // 2. Voice-First Executive Assistant (Mic + RECORD_AUDIO permission + Barge-In + Text fallback)
         item {
@@ -180,12 +200,74 @@ fun DashboardScreen(
             }
         }
 
+        // Quick Hub & Capabilities Actions Row
+        item {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { showCapabilitiesMenu = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("open_capabilities_menu_button"),
+                ) {
+                    Icon(Icons.Outlined.Menu, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("منوی قابلیت‌ها")
+                }
+                Button(
+                    onClick = { showExternalApiHub = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("open_external_api_button"),
+                ) {
+                    Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("درگاه API")
+                }
+                OutlinedButton(
+                    onClick = {
+                        guideTopic = WorkflowGuideTopic.VIDEO_STUDIO
+                        showGuideSheet = true
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("راهنما")
+                }
+            }
+        }
+
         // 4. Guided Mode ("What should I do next?")
         item {
             GuidedModeCard(
                 uiState = uiState,
                 onAskWhatNext = onAskWhatNext,
                 onSubmitQuickPrompt = { cmd -> onSubmitTextCommand(cmd, false) },
+            )
+        }
+
+        // 5. Photo-Centric Capability Showcase
+        item {
+            ViraPhotoShowcaseSection(
+                onNavigateVideoStudio = onNavigateVideoStudio,
+                onNavigateImageStudio = onNavigateImageStudio,
+                onOpenExternalApiHub = { showExternalApiHub = true },
+                onOpenGuideForTopic = { topicId ->
+                    guideTopic = when (topicId) {
+                        "image" -> WorkflowGuideTopic.IMAGE_STUDIO
+                        "api" -> WorkflowGuideTopic.EXTERNAL_API
+                        "steward" -> WorkflowGuideTopic.STEWARD_AI
+                        else -> WorkflowGuideTopic.VIDEO_STUDIO
+                    }
+                    showGuideSheet = true
+                },
             )
         }
 
@@ -440,6 +522,51 @@ fun DashboardScreen(
         }
 
         item { Spacer(Modifier.height(16.dp)) }
+    }
+
+    if (showCapabilitiesMenu) {
+        CapabilitiesMenuSheet(
+            uiState = uiState,
+            onConfigurePasscode = onConfigurePasscode,
+            onUnlockFounder = onUnlockFounder,
+            onRevokeSession = onRevokeSession,
+            onResolveGatewayApproval = onResolveGatewayApproval,
+            onResolveAgentApproval = onResolveAgentApproval,
+            onActivateCandidate = onActivateCandidate,
+            onRollbackCandidate = onRollbackCandidate,
+            onCancelMission = onCancelMission,
+            onRefreshDiagnostics = onRefreshDiagnostics,
+            onNavigateProjects = onNavigateProjects,
+            onNavigateAgents = onNavigateAgents,
+            onNavigatePipelines = onNavigatePipelines,
+            onOpenExternalApiHub = {
+                showCapabilitiesMenu = false
+                showExternalApiHub = true
+            },
+            onOpenGuide = {
+                showCapabilitiesMenu = false
+                showGuideSheet = true
+            },
+            onDismiss = { showCapabilitiesMenu = false },
+        )
+    }
+
+    if (showExternalApiHub) {
+        ExternalApiHubSheet(
+            state = uiState.externalApiState,
+            onRegisterApp = onRegisterExternalApp,
+            onRevokeApp = onRevokeExternalApp,
+            onDismissIssuedKey = onDismissIssuedApiKey,
+            onTestDispatch = onTestExternalDispatch,
+            onDismiss = { showExternalApiHub = false },
+        )
+    }
+
+    if (showGuideSheet) {
+        WorkflowGuideSheet(
+            initialTopic = guideTopic,
+            onDismiss = { showGuideSheet = false },
+        )
     }
 }
 

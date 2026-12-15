@@ -54,10 +54,10 @@ class ExampleRobolectricTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `read app name matches AFRINA AI Development Cloud`() {
+    fun `read app name matches Vira Studio`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("AFRINA AI Development Cloud", appName)
+        assertEquals("Vira Studio", appName)
     }
 
     @Test

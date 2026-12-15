@@ -43,10 +43,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.afrina.core.assistant.StewardActionType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,10 +90,10 @@ import com.example.afrina.feature.video.VideoStudioScreen
 import com.example.afrina.feature.video.VideoStudioViewModel
 
 enum class AfrinaDestination(val route: String, val icon: ImageVector) {
+    VideoStudio("video", Icons.Outlined.MovieCreation),
     Dashboard("dashboard", Icons.Outlined.Dashboard),
     Projects("projects", Icons.Outlined.FolderCopy),
     Agents("agents", Icons.Outlined.SmartToy),
-    VideoStudio("video", Icons.Outlined.MovieCreation),
     Pipelines("pipelines", Icons.Outlined.BuildCircle),
     Settings("settings", Icons.Outlined.Settings),
 }
@@ -131,6 +133,41 @@ fun AfrinaRootShell(
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(dashboardViewModel) {
+        dashboardViewModel.automationCommands.collect { cmd ->
+            when (cmd.actionType) {
+                StewardActionType.OPEN_VIDEO_STUDIO -> {
+                    studioTabIndex = 0
+                    navigateTo(AfrinaDestination.VideoStudio)
+                }
+                StewardActionType.CREATE_VIDEO_DRAFT -> {
+                    if (cmd.suggestedTitle.isNotBlank()) videoStudioViewModel.updateTitle(cmd.suggestedTitle)
+                    if (cmd.suggestedPrompt.isNotBlank()) videoStudioViewModel.updatePrompt(cmd.suggestedPrompt)
+                    studioTabIndex = 0
+                    navigateTo(AfrinaDestination.VideoStudio)
+                }
+                StewardActionType.OPEN_IMAGE_STUDIO -> {
+                    studioTabIndex = 1
+                    navigateTo(AfrinaDestination.VideoStudio)
+                }
+                StewardActionType.CREATE_IMAGE_DRAFT -> {
+                    if (cmd.suggestedPrompt.isNotBlank()) imageStudioViewModel.updatePrompt(cmd.suggestedPrompt)
+                    studioTabIndex = 1
+                    navigateTo(AfrinaDestination.VideoStudio)
+                }
+                StewardActionType.OPEN_CLOUD_VIDEO -> {
+                    studioTabIndex = 2
+                    navigateTo(AfrinaDestination.VideoStudio)
+                }
+                StewardActionType.OPEN_PROJECTS -> navigateTo(AfrinaDestination.Projects)
+                StewardActionType.OPEN_AGENTS -> navigateTo(AfrinaDestination.Agents)
+                StewardActionType.OPEN_PIPELINES -> navigateTo(AfrinaDestination.Pipelines)
+                StewardActionType.OPEN_SETTINGS -> navigateTo(AfrinaDestination.Settings)
+                else -> Unit
+            }
         }
     }
 
@@ -273,7 +310,7 @@ fun AfrinaRootShell(
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     NavHost(
                         navController = navController,
-                        startDestination = AfrinaDestination.Dashboard.route,
+                        startDestination = AfrinaDestination.VideoStudio.route,
                     ) {
                         composable(AfrinaDestination.Dashboard.route) {
                             DashboardScreen(
@@ -297,6 +334,18 @@ fun AfrinaRootShell(
                                 onRollbackCandidate = dashboardViewModel::rollbackCandidate,
                                 onCancelMission = dashboardViewModel::cancelActiveMission,
                                 onRefreshDiagnostics = dashboardViewModel::refreshAssistantAndDiagnostics,
+                                onNavigateVideoStudio = {
+                                    studioTabIndex = 0
+                                    navigateTo(AfrinaDestination.VideoStudio)
+                                },
+                                onNavigateImageStudio = {
+                                    studioTabIndex = 1
+                                    navigateTo(AfrinaDestination.VideoStudio)
+                                },
+                                onRegisterExternalApp = dashboardViewModel::registerExternalClient,
+                                onRevokeExternalApp = dashboardViewModel::revokeExternalClient,
+                                onDismissIssuedApiKey = dashboardViewModel::dismissIssuedApiKey,
+                                onTestExternalDispatch = dashboardViewModel::testExternalDispatch,
                             )
                         }
                         composable(AfrinaDestination.Projects.route) {

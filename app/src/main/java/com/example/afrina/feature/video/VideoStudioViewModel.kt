@@ -298,6 +298,10 @@ class VideoStudioViewModel(
         draftState.update { it.copy(globalCaption = caption) }
     }
 
+    fun updatePrompt(prompt: String) {
+        setGlobalCaption(prompt)
+    }
+
     fun setSubtitlePosition(position: SubtitlePosition) {
         draftState.update { it.copy(subtitleStyle = it.subtitleStyle.copy(position = position)) }
     }

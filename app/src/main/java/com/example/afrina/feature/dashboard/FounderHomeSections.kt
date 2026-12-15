@@ -67,6 +67,13 @@ import com.example.afrina.core.gateway.GuidedMissionStatus
 import com.example.afrina.core.model.ApprovalRequest
 import com.example.afrina.core.strategy.EngineeringCandidateStatus
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
+
 @Composable
 fun FounderWelcomeAndAuthCard(
     uiState: DashboardUiState,
@@ -79,7 +86,7 @@ fun FounderWelcomeAndAuthCard(
     var passcodeInput by remember { mutableStateOf("") }
     val gw = uiState.gatewaySnapshot
     val greeting = uiState.assistantState.greetingFa.ifBlank {
-        "سلام بنیان‌گذار عزیز؛ آفرینا آماده است. دستور صوتی یا متنی خود را بدهید."
+        "سلام بنیان‌گذار گرامی؛ من «ویرا»، پیشکار وفادار و مطیع شما هستم. در خدمت شما و اهدافتان هستم؛ چه دستوری برای من دارید؟"
     }
 
     AfrinaSurfaceCard(
@@ -95,23 +102,44 @@ fun FounderWelcomeAndAuthCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(
-                    imageVector = if (gw.isFounderVerified) Icons.Outlined.VerifiedUser else Icons.Outlined.Lock,
-                    contentDescription = "Founder Security Status",
-                    tint = if (gw.isFounderVerified) AfrinaPalette.SageHealthy else AfrinaPalette.OchreWarning,
+                Image(
+                    painter = painterResource(id = R.drawable.img_companion_steward_1797307405354),
+                    contentDescription = "ویرا - پیشکار هوشمند",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape),
                 )
-                Text(
-                    text = if (gw.isFounderVerified) {
-                        "هسته آفرینا • نشست بنیان‌گذار تأییدشده"
-                    } else {
-                        "خوش آمدید بنیان‌گذار • حالت خواندن محدود"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (gw.isFounderVerified) Icons.Outlined.VerifiedUser else Icons.Outlined.Lock,
+                            contentDescription = "Founder Security Status",
+                            tint = if (gw.isFounderVerified) AfrinaPalette.SageHealthy else AfrinaPalette.OchreWarning,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = if (gw.isFounderVerified) {
+                                "استودیو ویرا • نشست بنیان‌گذار تأییدشده"
+                            } else {
+                                "استودیو ویرا • پیشکار و دستیار اجرایی"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Text(
+                        text = "پیشکار وفادار، مطیع و امین شما در استودیو",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             TextButton(
                 onClick = { showAuthPanel = !showAuthPanel },
@@ -135,7 +163,7 @@ fun FounderWelcomeAndAuthCard(
             }
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = greeting,
             style = MaterialTheme.typography.bodyMedium,
@@ -253,7 +281,7 @@ fun VoiceFirstAssistantCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "دستیار اجرایی صوتی-محور آفرینا",
+                text = "پیشکار هوشمند ویرا (وفادار و گوش‌به‌فرمان)",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -262,7 +290,7 @@ fun VoiceFirstAssistantCard(
                     uiState.isVoiceListening -> "در حال شنیدن..."
                     uiState.isTtsPlaying -> "در حال صحبت..."
                     uiState.assistantState.isProcessing -> "در حال پردازش..."
-                    else -> "آماده گفتگو"
+                    else -> "آماده دریافت دستور"
                 },
                 color = when {
                     uiState.isVoiceListening || uiState.isTtsPlaying -> AfrinaPalette.TerracottaCopper
@@ -318,7 +346,7 @@ fun VoiceFirstAssistantCard(
                     text = if (uiState.isVoiceListening) {
                         "پایان صحبت"
                     } else {
-                        "صحبت با آفرینا"
+                        "دستور صوتی به ویرا"
                     },
                     style = MaterialTheme.typography.titleSmall,
                 )
@@ -351,6 +379,28 @@ fun VoiceFirstAssistantCard(
             )
         }
 
+        uiState.assistantState.aiErrorFa?.let { err ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = err,
+                style = MaterialTheme.typography.bodySmall,
+                color = AfrinaPalette.OchreWarning,
+            )
+        }
+
+        uiState.assistantState.streamingPartialReplyFa?.let { partial ->
+            Spacer(Modifier.height(8.dp))
+            AfrinaSurfaceCard(highlightColor = AfrinaPalette.SageHealthy, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "ویرا در حال نگارش و اقدام...",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AfrinaPalette.SageHealthy,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(text = partial, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
         Spacer(Modifier.height(8.dp))
 
         Row(
@@ -361,7 +411,7 @@ fun VoiceFirstAssistantCard(
             OutlinedTextField(
                 value = commandInput,
                 onValueChange = { commandInput = it },
-                label = { Text("دستور صوتی یا متنی به آفرینا...") },
+                label = { Text("دستور یا کار به پیشکار ویرا...") },
                 singleLine = true,
                 modifier = Modifier
                     .weight(1f)
@@ -386,6 +436,7 @@ fun VoiceFirstAssistantCard(
                 )
             }
         }
+
 
         if (latestTurn != null) {
             Spacer(Modifier.height(12.dp))

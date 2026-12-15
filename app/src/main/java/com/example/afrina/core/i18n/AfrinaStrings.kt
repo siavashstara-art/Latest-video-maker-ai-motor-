@@ -194,8 +194,8 @@ data class AfrinaStrings(
 )
 
 val PersianStrings = AfrinaStrings(
-    appTitle = "ابر توسعه هوش مصنوعی آفرینا",
-    appSubtitle = "کارخانه شخصی نرم‌افزار • کنترل‌پلن اندروید",
+    appTitle = "استودیو ویرا (Vira Studio)",
+    appSubtitle = "استودیو هوشمند ساخت ویدیو و اتوماسیون شخصی",
     phase0BannerTitle = "فاز ۰: شبیه‌سازی محلی و پایه معماری",
     phase0BannerDesc = "داده‌های پروژه و تنظیمات در Room/DataStore ذخیره می‌شوند. اتصال VPS، گیت‌هاب و عامل‌های ابری در این فاز شبیه‌سازی‌شده‌اند.",
     badgeLocalRoom = "ذخیره محلی (Room)",
@@ -384,8 +384,8 @@ val PersianStrings = AfrinaStrings(
 )
 
 val EnglishStrings = AfrinaStrings(
-    appTitle = "AFRINA AI Dev Cloud",
-    appSubtitle = "Personal AI Software Factory • Android Control Plane",
+    appTitle = "Vira Studio",
+    appSubtitle = "Personal Pro Video Engine & Loyal AI Steward",
     phase0BannerTitle = "Phase 0: Local Simulation & Architecture Foundation",
     phase0BannerDesc = "Projects, tasks, preferences & audit logs persist locally via Room/DataStore. VPS, GitHub & cloud agents use clearly marked Phase 0 adapters.",
     badgeLocalRoom = "Local Room DB",

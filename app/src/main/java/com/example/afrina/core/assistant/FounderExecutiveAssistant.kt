@@ -34,7 +34,10 @@ import com.example.afrina.core.persona.TenantScope
 import com.example.afrina.core.strategy.EngineeringCandidateStatus
 import com.example.afrina.core.strategy.StrategicGovernanceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import java.util.UUID
@@ -94,6 +97,8 @@ data class FounderAssistantState(
     val serviceDiagnostics: List<ExternalServiceDiagnostic> = emptyList(),
     val isProcessing: Boolean = false,
     val lastSpokenFeedbackFa: String? = null,
+    val aiErrorFa: String? = null,
+    val streamingPartialReplyFa: String? = null,
 )
 
 /**
@@ -121,9 +126,21 @@ class FounderExecutiveAssistant(
     private val emergencyControl: EmergencyControlCenter? = null,
     private val socialHubEngine: AfrinaSocialHubEngine? = null,
     private val contentFactoryEngine: AfrinaContentFactoryEngine? = null,
+    private val stewardAiEngine: ViraStewardAiEngine? = null,
 ) {
     private val stateFlow = MutableStateFlow(FounderAssistantState())
     fun observeState(): StateFlow<FounderAssistantState> = stateFlow.asStateFlow()
+
+    private val automationCommandsFlow = MutableSharedFlow<StewardAutomationCommand>(extraBufferCapacity = 32)
+    fun observeAutomationCommands(): SharedFlow<StewardAutomationCommand> = automationCommandsFlow.asSharedFlow()
+
+    fun emitAutomationCommand(command: StewardAutomationCommand) {
+        automationCommandsFlow.tryEmit(command)
+    }
+
+    fun clearAiError() {
+        stateFlow.value = stateFlow.value.copy(aiErrorFa = null)
+    }
 
     suspend fun initializeAndRefreshGreeting(founderName: String = "بنیان‌گذار") {
         val githubConfigured = gitHubAdapter.hasConfiguredToken()

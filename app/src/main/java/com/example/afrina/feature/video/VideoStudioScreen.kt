@@ -557,6 +557,17 @@ fun VideoStudioScreen(
                         title = if (isFa) "زیرنویس دوزبانه (RTL / LTR)" else "Bilingual Subtitles & Captions",
                         icon = Icons.Outlined.Subtitles,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    OutlinedButton(
+                        onClick = { showSrtDialog = true },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("srt_dialog_button"),
+                    ) {
+                        Icon(Icons.Outlined.Subtitles, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (isFa) "ورود / خروجی SRT" else "SRT Import / Export")
+                    }
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = uiState.globalCaption,
@@ -666,16 +677,6 @@ fun VideoStudioScreen(
                                 .testTag("add_timed_cue_button"),
                         ) {
                             Text(strings.videoAddTimedCueAction)
-                        }
-                        OutlinedButton(
-                            onClick = { showSrtDialog = true },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("srt_dialog_button"),
-                        ) {
-                            Icon(Icons.Outlined.Subtitles, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (isFa) "ورود / خروجی SRT" else "SRT Import / Export")
                         }
                     }
                     if (uiState.subtitleCues.isNotEmpty()) {
