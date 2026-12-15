@@ -1,0 +1,6 @@
+{
+  "name": "Vira Studio",
+  "description": "Bilingual Persian/English AI creative companion and local-first MP4 video studio (استودیو ویرا).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
